@@ -46,7 +46,7 @@ WORKFLOW_SVG = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675
 
   <!-- Zone 1: Triggers -->
   <rect x="40" y="110" width="260" height="445" class="zone"/>
-  <text x="58" y="135" class="sec">1. SIGNED WEBHOOKS &amp; TRIGGERS</text>
+  <text x="58" y="135" class="sec">1. WEBHOOKS &amp; TRIGGERS</text>
 
   <rect x="58" y="155" width="224" height="80" class="box"/>
   <text x="72" y="180" class="h">CI - 01 GitHub Actions</text>
@@ -61,11 +61,11 @@ WORKFLOW_SVG = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675
   <rect x="58" y="355" width="224" height="80" class="box-gray"/>
   <text x="72" y="380" class="h">CI - 06 Demo Simulator</text>
   <text x="72" y="400" class="mono">POST /webhook/cicd-simulate</text>
-  <text x="72" y="420" class="t">X-Sim-Key · fires 5 signed events</text>
+  <text x="72" y="420" class="t">X-Sim-Key · 5 signed events</text>
 
   <rect x="58" y="455" width="224" height="80" class="box-gray"/>
   <text x="72" y="480" class="h">CI - 05 Daily Digest</text>
-  <text x="72" y="500" class="mono">Cron 08:00 PHT / /cicd-digest</text>
+  <text x="72" y="500" class="mono">08:00 PHT or /cicd-digest</text>
   <text x="72" y="520" class="t">24h pass rate &amp; flakiest repos</text>
 
   <!-- Zone 2: Postgres Core -->
@@ -86,7 +86,7 @@ WORKFLOW_SVG = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675
 
   <rect x="358" y="410" width="314" height="125" class="box"/>
   <text x="374" y="435" class="h">Transactional Notification Outbox</text>
-  <text x="374" y="457" class="mono">cicd.claim_outbox() FOR UPDATE SKIP LOCKED</text>
+  <text x="374" y="457" class="mono">claim_outbox() FOR UPDATE SKIP LOCKED</text>
   <text x="374" y="478" class="t">• Causal order: open before comment/close</text>
   <text x="374" y="498" class="t">• Exponential backoff (2s..60s, max 40)</text>
   <text x="374" y="518" class="t">• UNIQUE(run_pk, target, action)</text>
@@ -99,7 +99,8 @@ WORKFLOW_SVG = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675
   <text x="762" y="182" class="h">CI - 03 Dispatcher</text>
   <text x="762" y="202" class="t">Sub-workflow called</text>
   <text x="762" y="220" class="t">after HTTP 200 ACK.</text>
-  <text x="762" y="240" class="mono">httpRequest + mark_outbox</text>
+  <text x="762" y="240" class="mono">httpRequest +</text>
+  <text x="762" y="256" class="mono">mark_outbox</text>
 
   <rect x="748" y="295" width="190" height="115" class="box-gray"/>
   <text x="762" y="322" class="h">CI - 04 Watchdog</text>
@@ -107,22 +108,22 @@ WORKFLOW_SVG = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675
   <text x="762" y="360" class="t">Recovers HTTP 503</text>
   <text x="762" y="380" class="t">outages w/ 0 dupes.</text>
 
-  <rect x="965" y="155" width="178" height="115" class="box-dark"/>
+  <rect x="965" y="155" width="165" height="115" class="box-dark"/>
   <text x="980" y="182" class="h-inv">Slack Channel</text>
   <text x="980" y="204" class="t-inv">Build [PASS], [FAIL],</text>
   <text x="980" y="222" class="t-inv">[REPEAT], [RECOVERED]</text>
   <text x="980" y="242" class="t-inv">+ Daily 08:00 Digest</text>
 
-  <rect x="965" y="295" width="178" height="115" class="box"/>
+  <rect x="965" y="295" width="165" height="115" class="box"/>
   <text x="980" y="322" class="h">GitHub / GitLab</text>
   <text x="980" y="342" class="h">Issues API</text>
   <text x="980" y="364" class="t">Open, comment, and</text>
   <text x="980" y="382" class="t">auto-close on green</text>
 
-  <rect x="748" y="435" width="395" height="100" class="box-gray"/>
-  <text x="764" y="462" class="h">Grafana OSS (127.0.0.1:3002) &amp; Mock Hub (:8100)</text>
-  <text x="764" y="484" class="t">• Read-only grafana_ro views (v_kpis, v_pipeline_runs, v_failure_issues)</text>
-  <text x="764" y="504" class="t">• 12-panel monochrome dashboard + live Slack/Issues inbox UI</text>
+  <rect x="748" y="435" width="382" height="100" class="box-gray"/>
+  <text x="764" y="462" class="h">Grafana (:3002) &amp; Mock Hub (:8100)</text>
+  <text x="764" y="484" class="t">• Read-only grafana_ro views (KPIs, runs, issues)</text>
+  <text x="764" y="504" class="t">• 12-panel dashboard + live Slack/Issues inbox</text>
 
   <!-- Edges -->
   <path class="edge" d="M 282 195 L 358 195"/>
@@ -133,9 +134,9 @@ WORKFLOW_SVG = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675
   <path class="edge" d="M 672 455 L 710 455 L 710 212 L 748 212"/>
   <path class="edge-dash" d="M 672 480 L 718 480 L 718 352 L 748 352"/>
   <path class="edge" d="M 938 212 L 965 212"/>
-  <path class="edge" d="M 938 240 L 952 240 L 952 340 L 965 340"/>
-  <path class="edge-dash" d="M 938 352 L 965 352"/>
-  <path class="edge-dash" d="M 282 495 L 330 495 L 330 585 L 1054 585 L 1054 270"/>
+  <path class="edge" d="M 938 240 L 950 240 L 950 325 L 965 325"/>
+  <path class="edge-dash" d="M 938 385 L 965 385"/>
+  <path class="edge-dash" d="M 282 495 L 330 495 L 330 585 L 1148 585 L 1148 212 L 1130 212"/>
   <text x="480" y="605" class="lbl">CI - 05 queries cicd.daily_digest_stats() and posts 24h CI/CD health digest to Slack</text>
 
   <!-- Footer -->
@@ -184,10 +185,10 @@ SYSTEM_SVG = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" 
 
   <rect x="615" y="170" width="240" height="150" class="box"/>
   <text x="632" y="198" class="h">cicd-postgres (PG 16)</text>
-  <text x="632" y="218" class="mono">Internal :5432 ONLY (no host port)</text>
+  <text x="632" y="218" class="mono">Internal only, no host port</text>
   <text x="632" y="240" class="t">• pipeline_runs (UNIQUE delivery)</text>
   <text x="632" y="258" class="t">• failure_issues (fingerprint PK)</text>
-  <text x="632" y="276" class="t">• notification_outbox (SKIP LOCKED)</text>
+  <text x="632" y="276" class="t">• notification_outbox (retries)</text>
   <text x="632" y="294" class="t">• notifier_config (secrets locked)</text>
 
   <rect x="335" y="340" width="240" height="190" class="box"/>
@@ -235,8 +236,8 @@ SYSTEM_SVG = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" 
   <path class="edge" d="M 575 225 L 615 225"/>
   <path class="edge" d="M 455 290 L 455 340"/>
   <path class="edge" d="M 735 320 L 735 360"/>
-  <path class="edge-dash" d="M 575 190 L 600 190 L 600 110 L 898 110 L 898 225 L 938 225"/>
-  <path class="edge-dash" d="M 898 225 L 898 365 L 938 365"/>
+  <path class="edge-dash" d="M 575 270 L 595 270 L 595 545 L 898 545 L 898 225 L 938 225"/>
+  <path class="edge-dash" d="M 898 365 L 938 365"/>
 
   <line x1="40" y1="628" x2="1160" y2="628" stroke="#DDDDDD" stroke-width="1"/>
   <text x="40" y="652" class="sub">Total Project 10 Stack Footprint: ~182 MiB RAM (Postgres 29 MiB + Mock Hub 31 MiB + Grafana 122 MiB) · 12/12 Security Controls Verified</text>
@@ -307,7 +308,7 @@ WIN11_SVG = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" w
 
   <path class="edge" d="M 300 412 L 325 412"/>
   <text x="60" y="490" class="mono">Command:  .\scripts\windows\start.ps1</text>
-  <text x="60" y="515" class="t">• Zero port conflicts with Project 1 (:8443), Project 6 (:3000/:8098), Project 9 (:3001/:8099)</text>
+  <text x="60" y="515" class="t">• No port conflicts with Projects 1, 6, or 9</text>
   <text x="60" y="538" class="t">• Adds only ~182 MiB RAM on top of existing n8n container</text>
   <text x="60" y="561" class="t">• Verified live on this machine against Project 1 n8n 3.5.6</text>
 
@@ -348,7 +349,7 @@ for name, svg in diagrams:
 with sync_playwright() as p:
     exe = "/usr/bin/google-chrome" if os.path.exists("/usr/bin/google-chrome") else None
     browser = p.chromium.launch(executable_path=exe, headless=True, args=["--no-sandbox"])
-    page = browser.new_page(viewport={"width": 1200, "height": 675}, device_scale_factor=2)
+    page = browser.new_page(viewport={"width": 2400, "height": 1350}, device_scale_factor=1)
     for name, _ in diagrams:
         svg_path = os.path.join(OUT, f"{name}.svg")
         png_path = os.path.join(OUT, f"{name}.png")

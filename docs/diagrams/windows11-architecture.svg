@@ -89,7 +89,7 @@
 
   <path class="edge" d="M 300 412 L 325 412"/>
   <text x="60" y="490" class="mono">Command:  .\scripts\windows\start.ps1</text>
-  <text x="60" y="515" class="t">• Zero port conflicts with Project 1 (:8443), Project 6 (:3000/:8098), Project 9 (:3001/:8099)</text>
+  <text x="60" y="515" class="t">• No port conflicts with Projects 1, 6, or 9</text>
   <text x="60" y="538" class="t">• Adds only ~182 MiB RAM on top of existing n8n container</text>
   <text x="60" y="561" class="t">• Verified live on this machine against Project 1 n8n 3.5.6</text>
 
