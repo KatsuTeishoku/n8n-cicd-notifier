@@ -1,0 +1,17 @@
+apiVersion: 1
+datasources:
+  - name: CICD Postgres
+    type: grafana-postgresql-datasource
+    uid: cicd-postgres
+    access: proxy
+    url: cicd-postgres:5432
+    user: grafana_ro
+    isDefault: true
+    editable: false
+    jsonData:
+      database: ${CICD_DB}
+      sslmode: disable
+      postgresVersion: 1600
+      timescaledb: false
+    secureJsonData:
+      password: ${GRAFANA_DB_PASSWORD}
