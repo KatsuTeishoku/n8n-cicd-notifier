@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="2400" height="1350">
+  
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#111111"/>
+    </marker>
+    <marker id="arr-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#666666"/>
+    </marker>
+    <style>
+      .bg { fill: #FFFFFF; }
+      .title { font: 700 30px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #111111; }
+      .sub { font: 400 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #555555; }
+      .sec { font: 700 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #111111; letter-spacing: 1px; }
+      .box { fill: #FFFFFF; stroke: #111111; stroke-width: 2; rx: 6; }
+      .box-dark { fill: #111111; stroke: #111111; stroke-width: 2; rx: 6; }
+      .box-gray { fill: #F5F5F5; stroke: #444444; stroke-width: 1.5; rx: 6; }
+      .zone { fill: #FAFAFA; stroke: #BBBBBB; stroke-width: 1.5; stroke-dasharray: 6 4; rx: 8; }
+      .h { font: 700 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #111111; }
+      .h-inv { font: 700 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #FFFFFF; }
+      .t { font: 400 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #333333; }
+      .t-inv { font: 400 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #E5E5E5; }
+      .mono { font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #111111; }
+      .edge { stroke: #111111; stroke-width: 2; fill: none; marker-end: url(#arr); }
+      .edge-dash { stroke: #555555; stroke-width: 1.8; stroke-dasharray: 5 4; fill: none; marker-end: url(#arr-gray); }
+      .lbl { font: 600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #333333; }
+    </style>
+  </defs>
+
+  <rect class="bg" width="1200" height="675"/>
+  <text x="40" y="50" class="title">System &amp; Network Security Architecture — n8n CI/CD Notifier</text>
+  <text x="40" y="75" class="sub">Zero Exposed DB Ports · Loopback-Only UIs · Least-Privilege grafana_ro Role · Internal Docker Bridge</text>
+  <line x1="40" y1="90" x2="1160" y2="90" stroke="#111111" stroke-width="2"/>
+
+  <!-- External CI Providers -->
+  <rect x="40" y="120" width="230" height="440" class="zone"/>
+  <text x="58" y="145" class="sec">CI/CD PROVIDERS</text>
+  <rect x="58" y="170" width="194" height="110" class="box"/>
+  <text x="72" y="198" class="h">GitHub Actions</text>
+  <text x="72" y="218" class="t">workflow_run / job</text>
+  <text x="72" y="238" class="mono">X-Hub-Signature-256</text>
+  <text x="72" y="258" class="t">HMAC-SHA256 signed</text>
+
+  <rect x="58" y="310" width="194" height="110" class="box"/>
+  <text x="72" y="338" class="h">GitLab CI</text>
+  <text x="72" y="358" class="t">Pipeline Hook</text>
+  <text x="72" y="378" class="mono">X-Gitlab-Token</text>
+  <text x="72" y="398" class="t">Secret token verified</text>
+
+  <rect x="58" y="450" width="194" height="85" class="box-gray"/>
+  <text x="72" y="478" class="h">Local Test Scripts</text>
+  <text x="72" y="498" class="t">verify.sh / verify.ps1</text>
+  <text x="72" y="518" class="t">load-test.py (120 ev)</text>
+
+  <!-- Docker Bridge Network -->
+  <rect x="315" y="120" width="560" height="440" class="zone"/>
+  <text x="335" y="145" class="sec">DOCKER NETWORK: n8n-cicd-notifier_net (PRIVATE BRIDGE)</text>
+
+  <rect x="335" y="170" width="240" height="120" class="box-dark"/>
+  <text x="352" y="198" class="h-inv">n8n Engine (3.5.6)</text>
+  <text x="352" y="220" class="t-inv">Project 1 (https://localhost:8443)</text>
+  <text x="352" y="238" class="t-inv">or Standalone (:5680)</text>
+  <text x="352" y="258" class="t-inv">N8N_BLOCK_ENV_ACCESS=true</text>
+  <text x="352" y="276" class="t-inv">6 published CI - 01..06 workflows</text>
+
+  <rect x="615" y="170" width="240" height="150" class="box"/>
+  <text x="632" y="198" class="h">cicd-postgres (PG 16)</text>
+  <text x="632" y="218" class="mono">Internal :5432 ONLY (no host port)</text>
+  <text x="632" y="240" class="t">• pipeline_runs (UNIQUE delivery)</text>
+  <text x="632" y="258" class="t">• failure_issues (fingerprint PK)</text>
+  <text x="632" y="276" class="t">• notification_outbox (SKIP LOCKED)</text>
+  <text x="632" y="294" class="t">• notifier_config (secrets locked)</text>
+
+  <rect x="335" y="340" width="240" height="190" class="box"/>
+  <text x="352" y="368" class="h">cicd-mock-hub (Python)</text>
+  <text x="352" y="388" class="mono">127.0.0.1:8100 (read-only fs)</text>
+  <text x="352" y="410" class="t">• Live Slack + Issue Tracker UI</text>
+  <text x="352" y="428" class="t">• /mock/slack receiver</text>
+  <text x="352" y="446" class="t">• /mock/github|gitlab/issues</text>
+  <text x="352" y="464" class="t">• /fault HTTP 503 injector</text>
+  <text x="352" y="482" class="t">• /simulate HMAC signer</text>
+  <text x="352" y="504" class="mono">RAM: ~31 MiB / 128 MiB cap</text>
+
+  <rect x="615" y="360" width="240" height="170" class="box-gray"/>
+  <text x="632" y="388" class="h">cicd-grafana (OSS 13)</text>
+  <text x="632" y="408" class="mono">127.0.0.1:3002 (Viewer)</text>
+  <text x="632" y="430" class="t">• Connects as grafana_ro</text>
+  <text x="632" y="448" class="t">• SELECT on 5 views ONLY</text>
+  <text x="632" y="466" class="t">• Denied notifier_config</text>
+  <text x="632" y="484" class="t">• 12-panel monochrome UI</text>
+  <text x="632" y="506" class="mono">RAM: ~122 MiB / 384 MiB cap</text>
+
+  <!-- Real Mode Targets -->
+  <rect x="920" y="120" width="240" height="440" class="zone"/>
+  <text x="938" y="145" class="sec">REAL MODE (OPTIONAL)</text>
+  <rect x="938" y="170" width="204" height="110" class="box"/>
+  <text x="954" y="198" class="h">Slack Workspace</text>
+  <text x="954" y="218" class="t">Incoming Webhook URL</text>
+  <text x="954" y="238" class="t">Pass / Fail / Recovered</text>
+  <text x="954" y="258" class="t">+ Daily 08:00 PHT Digest</text>
+
+  <rect x="938" y="310" width="204" height="110" class="box"/>
+  <text x="954" y="338" class="h">GitHub / GitLab API</text>
+  <text x="954" y="358" class="t">POST /issues (open)</text>
+  <text x="954" y="378" class="t">POST /comments (repeat)</text>
+  <text x="954" y="398" class="t">PATCH / PUT (auto-close)</text>
+
+  <rect x="938" y="450" width="204" height="85" class="box-gray"/>
+  <text x="954" y="478" class="h">Mode Toggle in .env</text>
+  <text x="954" y="498" class="mono">NOTIFIER_MODE=mock|real</text>
+  <text x="954" y="518" class="t">Zero workflow edits needed</text>
+
+  <!-- Arrows -->
+  <path class="edge" d="M 252 225 L 335 225"/>
+  <path class="edge" d="M 252 365 L 295 365 L 295 250 L 335 250"/>
+  <path class="edge" d="M 575 225 L 615 225"/>
+  <path class="edge" d="M 455 290 L 455 340"/>
+  <path class="edge" d="M 735 320 L 735 360"/>
+  <path class="edge-dash" d="M 575 190 L 600 190 L 600 110 L 898 110 L 898 225 L 938 225"/>
+  <path class="edge-dash" d="M 898 225 L 898 365 L 938 365"/>
+
+  <line x1="40" y1="628" x2="1160" y2="628" stroke="#DDDDDD" stroke-width="1"/>
+  <text x="40" y="652" class="sub">Total Project 10 Stack Footprint: ~182 MiB RAM (Postgres 29 MiB + Mock Hub 31 MiB + Grafana 122 MiB) · 12/12 Security Controls Verified</text>
+</svg>

@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="2400" height="1350">
+  
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#111111"/>
+    </marker>
+    <marker id="arr-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#666666"/>
+    </marker>
+    <style>
+      .bg { fill: #FFFFFF; }
+      .title { font: 700 30px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #111111; }
+      .sub { font: 400 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #555555; }
+      .sec { font: 700 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #111111; letter-spacing: 1px; }
+      .box { fill: #FFFFFF; stroke: #111111; stroke-width: 2; rx: 6; }
+      .box-dark { fill: #111111; stroke: #111111; stroke-width: 2; rx: 6; }
+      .box-gray { fill: #F5F5F5; stroke: #444444; stroke-width: 1.5; rx: 6; }
+      .zone { fill: #FAFAFA; stroke: #BBBBBB; stroke-width: 1.5; stroke-dasharray: 6 4; rx: 8; }
+      .h { font: 700 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #111111; }
+      .h-inv { font: 700 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #FFFFFF; }
+      .t { font: 400 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #333333; }
+      .t-inv { font: 400 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #E5E5E5; }
+      .mono { font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #111111; }
+      .edge { stroke: #111111; stroke-width: 2; fill: none; marker-end: url(#arr); }
+      .edge-dash { stroke: #555555; stroke-width: 1.8; stroke-dasharray: 5 4; fill: none; marker-end: url(#arr-gray); }
+      .lbl { font: 600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #333333; }
+    </style>
+  </defs>
+
+  <rect class="bg" width="1200" height="675"/>
+  <text x="40" y="50" class="title">Windows 11 + Docker Desktop Deployment Guide (Attach &amp; Standalone)</text>
+  <text x="40" y="75" class="sub">100% Replicable via PowerShell 7 (pwsh) · Zero PSScriptAnalyzer Findings · Works With or Without Project 1</text>
+  <line x1="40" y1="90" x2="1160" y2="90" stroke="#111111" stroke-width="2"/>
+
+  <!-- Step boxes across top -->
+  <rect x="40" y="120" width="210" height="135" class="box"/>
+  <text x="56" y="148" class="sec">STEP 1 · SETUP</text>
+  <text x="56" y="174" class="mono">.\scripts\windows\</text>
+  <text x="56" y="192" class="mono">  setup.ps1 [-Standalone]</text>
+  <text x="56" y="218" class="t">Generates .env with random</text>
+  <text x="56" y="236" class="t">48-hex HMAC &amp; DB secrets</text>
+
+  <rect x="275" y="120" width="210" height="135" class="box"/>
+  <text x="291" y="148" class="sec">STEP 2 · START STACK</text>
+  <text x="291" y="174" class="mono">.\scripts\windows\</text>
+  <text x="291" y="192" class="mono">  start.ps1 [-Standalone]</text>
+  <text x="291" y="218" class="t">Starts Docker Compose &amp;</text>
+  <text x="291" y="236" class="t">waits for healthy checks</text>
+
+  <rect x="510" y="120" width="210" height="135" class="box"/>
+  <text x="526" y="148" class="sec">STEP 3 · IMPORT</text>
+  <text x="526" y="174" class="mono">.\scripts\windows\</text>
+  <text x="526" y="192" class="mono">  import-workflows.ps1</text>
+  <text x="526" y="218" class="t">Imports creds + 6 flows,</text>
+  <text x="526" y="236" class="t">publishes 03 first, syncs DB</text>
+
+  <rect x="745" y="120" width="210" height="135" class="box-dark"/>
+  <text x="761" y="148" class="h-inv">STEP 4 · VERIFY</text>
+  <text x="761" y="178" class="t-inv">.\scripts\windows\</text>
+  <text x="761" y="196" class="t-inv">  verify.ps1 (11/11 PASS)</text>
+  <text x="761" y="220" class="t-inv">Tests 401 auth, simulator,</text>
+  <text x="761" y="238" class="t-inv">issues, digest, &amp; outbox</text>
+
+  <rect x="980" y="120" width="180" height="135" class="box-gray"/>
+  <text x="996" y="148" class="sec">STEP 5 · VIEW UI</text>
+  <text x="996" y="174" class="mono">open-dashboard.ps1</text>
+  <text x="996" y="202" class="t">Grafana :3002</text>
+  <text x="996" y="220" class="t">Mock Hub :8100</text>
+  <text x="996" y="238" class="t">n8n :8443 / :5680</text>
+
+  <path class="edge" d="M 250 187 L 275 187"/>
+  <path class="edge" d="M 485 187 L 510 187"/>
+  <path class="edge" d="M 720 187 L 745 187"/>
+  <path class="edge" d="M 955 187 L 980 187"/>
+
+  <!-- Two modes comparison -->
+  <rect x="40" y="295" width="545" height="290" class="zone"/>
+  <text x="60" y="325" class="sec">MODE A · PROJECT 1 ATTACH (DEFAULT)</text>
+  <text x="60" y="350" class="t">For users already running Project 1 (self-hosted n8n behind Caddy HTTPS).</text>
+  <rect x="60" y="370" width="240" height="85" class="box"/>
+  <text x="75" y="396" class="h">Existing Project 1 n8n</text>
+  <text x="75" y="416" class="mono">https://localhost:8443</text>
+  <text x="75" y="436" class="t">Connected to cicd_net</text>
+
+  <rect x="325" y="370" width="240" height="85" class="box-gray"/>
+  <text x="340" y="396" class="h">Project 10 Containers</text>
+  <text x="340" y="416" class="t">cicd-postgres (internal)</text>
+  <text x="340" y="436" class="t">mock-hub :8100 · grafana :3002</text>
+
+  <path class="edge" d="M 300 412 L 325 412"/>
+  <text x="60" y="490" class="mono">Command:  .\scripts\windows\start.ps1</text>
+  <text x="60" y="515" class="t">• Zero port conflicts with Project 1 (:8443), Project 6 (:3000/:8098), Project 9 (:3001/:8099)</text>
+  <text x="60" y="538" class="t">• Adds only ~182 MiB RAM on top of existing n8n container</text>
+  <text x="60" y="561" class="t">• Verified live on this machine against Project 1 n8n 3.5.6</text>
+
+  <rect x="615" y="295" width="545" height="290" class="zone"/>
+  <text x="635" y="325" class="sec">MODE B · STANDALONE PROFILE (--profile standalone)</text>
+  <text x="635" y="350" class="t">For Windows 11 users starting fresh with zero prior projects installed.</text>
+  <rect x="635" y="370" width="240" height="85" class="box-dark"/>
+  <text x="650" y="396" class="h-inv">Bundled cicd-n8n</text>
+  <text x="650" y="416" class="t-inv">http://localhost:5680</text>
+  <text x="650" y="436" class="t-inv">Hardened (cap_drop: ALL)</text>
+
+  <rect x="900" y="370" width="240" height="85" class="box-gray"/>
+  <text x="915" y="396" class="h">Project 10 Containers</text>
+  <text x="915" y="416" class="t">cicd-postgres (internal)</text>
+  <text x="915" y="436" class="t">mock-hub :8100 · grafana :3002</text>
+
+  <path class="edge" d="M 875 412 L 900 412"/>
+  <text x="635" y="490" class="mono">Command:  .\scripts\windows\start.ps1 -Standalone</text>
+  <text x="635" y="515" class="t">• Self-contained 4-container Docker Compose stack (~570 MiB total RAM)</text>
+  <text x="635" y="538" class="t">• Same 6 workflows, same Postgres schema, same PowerShell scripts</text>
+  <text x="635" y="561" class="t">• Stop cleanly anytime via .\scripts\windows\stop.ps1 [-PurgeVolumes]</text>
+
+  <line x1="40" y1="628" x2="1160" y2="628" stroke="#DDDDDD" stroke-width="1"/>
+  <text x="40" y="652" class="sub">Prerequisites: Windows 11 (64-bit) · Docker Desktop (WSL 2 backend) · PowerShell 7+ (pwsh) · Git · 2 GB free RAM · 2 GB free disk</text>
+</svg>

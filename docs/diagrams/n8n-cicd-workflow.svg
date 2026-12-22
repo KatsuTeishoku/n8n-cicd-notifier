@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="2400" height="1350">
+  
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#111111"/>
+    </marker>
+    <marker id="arr-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#666666"/>
+    </marker>
+    <style>
+      .bg { fill: #FFFFFF; }
+      .title { font: 700 30px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #111111; }
+      .sub { font: 400 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #555555; }
+      .sec { font: 700 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #111111; letter-spacing: 1px; }
+      .box { fill: #FFFFFF; stroke: #111111; stroke-width: 2; rx: 6; }
+      .box-dark { fill: #111111; stroke: #111111; stroke-width: 2; rx: 6; }
+      .box-gray { fill: #F5F5F5; stroke: #444444; stroke-width: 1.5; rx: 6; }
+      .zone { fill: #FAFAFA; stroke: #BBBBBB; stroke-width: 1.5; stroke-dasharray: 6 4; rx: 8; }
+      .h { font: 700 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #111111; }
+      .h-inv { font: 700 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #FFFFFF; }
+      .t { font: 400 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #333333; }
+      .t-inv { font: 400 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #E5E5E5; }
+      .mono { font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #111111; }
+      .edge { stroke: #111111; stroke-width: 2; fill: none; marker-end: url(#arr); }
+      .edge-dash { stroke: #555555; stroke-width: 1.8; stroke-dasharray: 5 4; fill: none; marker-end: url(#arr-gray); }
+      .lbl { font: 600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #333333; }
+    </style>
+  </defs>
+
+  <rect class="bg" width="1200" height="675"/>
+  <text x="40" y="50" class="title">n8n CI/CD Pipeline Notifier — 6-Workflow Architecture (v1.0.0)</text>
+  <text x="40" y="75" class="sub">Signed Webhook Ingestion · pgcrypto HMAC-SHA256 · Deduplicated Issue Lifecycle · FOR UPDATE SKIP LOCKED Outbox</text>
+  <line x1="40" y1="90" x2="1160" y2="90" stroke="#111111" stroke-width="2"/>
+
+  <!-- Zone 1: Triggers -->
+  <rect x="40" y="110" width="260" height="445" class="zone"/>
+  <text x="58" y="135" class="sec">1. SIGNED WEBHOOKS &amp; TRIGGERS</text>
+
+  <rect x="58" y="155" width="224" height="80" class="box"/>
+  <text x="72" y="180" class="h">CI - 01 GitHub Actions</text>
+  <text x="72" y="200" class="mono">POST /webhook/cicd-github</text>
+  <text x="72" y="220" class="t">X-Hub-Signature-256 (rawBody)</text>
+
+  <rect x="58" y="255" width="224" height="80" class="box"/>
+  <text x="72" y="280" class="h">CI - 02 GitLab CI</text>
+  <text x="72" y="300" class="mono">POST /webhook/cicd-gitlab</text>
+  <text x="72" y="320" class="t">X-Gitlab-Token (Pipeline Hook)</text>
+
+  <rect x="58" y="355" width="224" height="80" class="box-gray"/>
+  <text x="72" y="380" class="h">CI - 06 Demo Simulator</text>
+  <text x="72" y="400" class="mono">POST /webhook/cicd-simulate</text>
+  <text x="72" y="420" class="t">X-Sim-Key · fires 5 signed events</text>
+
+  <rect x="58" y="455" width="224" height="80" class="box-gray"/>
+  <text x="72" y="480" class="h">CI - 05 Daily Digest</text>
+  <text x="72" y="500" class="mono">Cron 08:00 PHT / /cicd-digest</text>
+  <text x="72" y="520" class="t">24h pass rate &amp; flakiest repos</text>
+
+  <!-- Zone 2: Postgres Core -->
+  <rect x="340" y="110" width="350" height="445" class="zone"/>
+  <text x="358" y="135" class="sec">2. POSTGRESQL 16 ATOMIC CORE (cicd)</text>
+
+  <rect x="358" y="155" width="314" height="90" class="box-dark"/>
+  <text x="374" y="182" class="h-inv">Verify Auth &amp; Deduplicate</text>
+  <text x="374" y="203" class="t-inv">pgcrypto hmac() + constant-time eq</text>
+  <text x="374" y="222" class="t-inv">Invalid -> HTTP 401 | Replay -> 0 rows</text>
+
+  <rect x="358" y="265" width="314" height="125" class="box"/>
+  <text x="374" y="290" class="h">Failure Issue State Machine</text>
+  <text x="374" y="312" class="t">• 1st failure  -&gt; open_issue (1 issue)</text>
+  <text x="374" y="332" class="t">• Repeat fail  -&gt; comment_issue (0 dupes)</text>
+  <text x="374" y="352" class="t">• Green build -&gt; close_issue (auto-close)</text>
+  <text x="374" y="372" class="mono">Key: sha256(provider|repo|branch|wf)</text>
+
+  <rect x="358" y="410" width="314" height="125" class="box"/>
+  <text x="374" y="435" class="h">Transactional Notification Outbox</text>
+  <text x="374" y="457" class="mono">cicd.claim_outbox() FOR UPDATE SKIP LOCKED</text>
+  <text x="374" y="478" class="t">• Causal order: open before comment/close</text>
+  <text x="374" y="498" class="t">• Exponential backoff (2s..60s, max 40)</text>
+  <text x="374" y="518" class="t">• UNIQUE(run_pk, target, action)</text>
+
+  <!-- Zone 3: Dispatch & Watchdog -->
+  <rect x="730" y="110" width="430" height="445" class="zone"/>
+  <text x="748" y="135" class="sec">3. PER-CHANNEL DISPATCH &amp; DELIVERY</text>
+
+  <rect x="748" y="155" width="190" height="115" class="box"/>
+  <text x="762" y="182" class="h">CI - 03 Dispatcher</text>
+  <text x="762" y="202" class="t">Sub-workflow called</text>
+  <text x="762" y="220" class="t">after HTTP 200 ACK.</text>
+  <text x="762" y="240" class="mono">httpRequest + mark_outbox</text>
+
+  <rect x="748" y="295" width="190" height="115" class="box-gray"/>
+  <text x="762" y="322" class="h">CI - 04 Watchdog</text>
+  <text x="762" y="342" class="t">Runs every 15 s.</text>
+  <text x="762" y="360" class="t">Recovers HTTP 503</text>
+  <text x="762" y="380" class="t">outages w/ 0 dupes.</text>
+
+  <rect x="965" y="155" width="178" height="115" class="box-dark"/>
+  <text x="980" y="182" class="h-inv">Slack Channel</text>
+  <text x="980" y="204" class="t-inv">Build [PASS], [FAIL],</text>
+  <text x="980" y="222" class="t-inv">[REPEAT], [RECOVERED]</text>
+  <text x="980" y="242" class="t-inv">+ Daily 08:00 Digest</text>
+
+  <rect x="965" y="295" width="178" height="115" class="box"/>
+  <text x="980" y="322" class="h">GitHub / GitLab</text>
+  <text x="980" y="342" class="h">Issues API</text>
+  <text x="980" y="364" class="t">Open, comment, and</text>
+  <text x="980" y="382" class="t">auto-close on green</text>
+
+  <rect x="748" y="435" width="395" height="100" class="box-gray"/>
+  <text x="764" y="462" class="h">Grafana OSS (127.0.0.1:3002) &amp; Mock Hub (:8100)</text>
+  <text x="764" y="484" class="t">• Read-only grafana_ro views (v_kpis, v_pipeline_runs, v_failure_issues)</text>
+  <text x="764" y="504" class="t">• 12-panel monochrome dashboard + live Slack/Issues inbox UI</text>
+
+  <!-- Edges -->
+  <path class="edge" d="M 282 195 L 358 195"/>
+  <path class="edge" d="M 282 295 L 320 295 L 320 215 L 358 215"/>
+  <path class="edge-dash" d="M 282 395 L 310 395 L 310 175 L 282 175"/>
+  <path class="edge" d="M 515 245 L 515 265"/>
+  <path class="edge" d="M 515 390 L 515 410"/>
+  <path class="edge" d="M 672 455 L 710 455 L 710 212 L 748 212"/>
+  <path class="edge-dash" d="M 672 480 L 718 480 L 718 352 L 748 352"/>
+  <path class="edge" d="M 938 212 L 965 212"/>
+  <path class="edge" d="M 938 240 L 952 240 L 952 340 L 965 340"/>
+  <path class="edge-dash" d="M 938 352 L 965 352"/>
+  <path class="edge-dash" d="M 282 495 L 330 495 L 330 585 L 1054 585 L 1054 270"/>
+  <text x="480" y="605" class="lbl">CI - 05 queries cicd.daily_digest_stats() and posts 24h CI/CD health digest to Slack</text>
+
+  <!-- Footer -->
+  <line x1="40" y1="628" x2="1160" y2="628" stroke="#DDDDDD" stroke-width="1"/>
+  <text x="40" y="652" class="sub">Project 10: n8n CI/CD Pipeline Notifier · Jhaycee Anthony P. Acain · 100% Free Self-Hosted Stack (₱0/month)</text>
+</svg>
