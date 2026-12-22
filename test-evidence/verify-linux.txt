@@ -1,0 +1,16 @@
+[PASS] cicd-postgres healthy
+[PASS] cicd-mock-hub healthy
+[PASS] cicd-grafana healthy
+[PASS] Grafana datasource cicd-postgres provisioned
+[PASS] Grafana dashboard n8n-cicd-notifier provisioned
+[PASS] grafana_ro blocked from cicd.notifier_config
+[PASS] grafana_ro can read cicd.v_kpis
+[PASS] n8n container connected to n8n-cicd-notifier_net
+[PASS] GitHub invalid HMAC signature returns HTTP 401 (got 401)
+[PASS] GitLab invalid token returns HTTP 401 (got 401)
+[PASS] Demo simulator webhook accepted & fired 5 signed events
+[PASS] Mock hub received >= 5 Slack messages
+[PASS] Mock hub opened 2 issues (1 closed GH recovery, 1 open GL failure)
+[PASS] Daily CI/CD digest webhook delivered to Slack
+[PASS] Outbox has 0 permanently failed items (got 0)
+=== VERIFY SUMMARY: 15 passed, 0 failed ===
