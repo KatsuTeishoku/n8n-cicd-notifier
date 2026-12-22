@@ -1,0 +1,156 @@
+{
+  "id": "cicddisp00000003",
+  "name": "CI - 03 Slack & Issue Dispatcher",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  },
+  "pinData": {},
+  "tags": [],
+  "nodes": [
+    {
+      "id": "ci03-0000-4000-8000-000000000001",
+      "name": "Called by Ingest Webhook",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "ci03-0000-4000-8000-000000000002",
+      "name": "POST /webhook/cicd-dispatch",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        400
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cicd-dispatch",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "webhookId": "ci030000-0000-4000-8000-000000000002",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "cicdsimcred00001",
+          "name": "CICD Simulator Key (Project 10)"
+        }
+      }
+    },
+    {
+      "id": "ci03-0000-4000-8000-000000000003",
+      "name": "Claim Pending Outbox",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        280,
+        300
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM cicd.claim_outbox(25);",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "cicdpgcred000001",
+          "name": "CICD Notifier DB (Project 10)"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "ci03-0000-4000-8000-000000000004",
+      "name": "Dispatch Slack & Issue Actions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const b64 = (s) => (typeof Buffer !== 'undefined') ? Buffer.from(s, 'utf8').toString('base64') : btoa(unescape(encodeURIComponent(s)));\nconst rows = $input.all().map((it) => it.json).filter((r) => r && r.outbox_id);\nif (rows.length === 0) {\n  return [{ json: { noop: true, payload_b64: '__noop__' } }];\n}\n\nconst openedNums = {};\nconst results = [];\n\nconst formatSlack = (p) => {\n  const et = String(p.event_type || 'notify');\n  const tagMap = {\n    success: '[PASS]',\n    failure_opened: '[FAIL - ISSUE OPENED]',\n    failure_repeat: '[FAIL - REPEAT #' + (p.failure_count || 2) + ']',\n    recovered: '[RECOVERED - ISSUE CLOSED]',\n    cancelled: '[CANCELLED]',\n  };\n  const tag = tagMap[et] || '[CI/CD]';\n  const sha = String(p.commit_sha || '').slice(0, 8) || 'n/a';\n  let lines = [\n    tag + ' ' + (p.provider || '').toUpperCase() + ' | ' + p.repo + ' (' + p.branch + ')',\n    'Workflow: ' + p.workflow_name + ' | Run #' + p.run_id + ' | Duration: ' + (p.duration_sec || 0) + 's',\n    'Commit: ' + sha + ' by ' + (p.commit_author || 'unknown'),\n  ];\n  if (p.failed_job) lines.push('Failed Job: ' + p.failed_job);\n  if (p.error_excerpt) lines.push('Error: ' + String(p.error_excerpt).slice(0, 240));\n  if (p.run_url) lines.push('URL: ' + p.run_url);\n  return lines.join('\\n');\n};\n\nfor (const row of rows) {\n  const p = row.payload || {};\n  const mode = row.mode || 'mock';\n  const target = row.target;\n  const action = row.action;\n  const fp = row.fingerprint || p.fingerprint || '';\n  const issueNum = row.issue_number || openedNums[fp] || null;\n  let url = row.target_url || '';\n  let method = 'POST';\n  const headers = { 'Content-Type': 'application/json' };\n  let body = {};\n\n  if (target === 'slack') {\n    body = {\n      text: formatSlack(p),\n      event_type: p.event_type || 'notify',\n      repo: p.repo || '',\n      workflow_name: p.workflow_name || '',\n      fingerprint: fp,\n    };\n  } else if (mode === 'real' && target === 'github_issue') {\n    headers['Authorization'] = row.auth_header || '';\n    headers['Accept'] = 'application/vnd.github+json';\n    headers['User-Agent'] = 'n8n-cicd-notifier/1.0.0';\n    if (action === 'open_issue') {\n      body = {\n        title: p.title || ('[CI Failure] ' + p.workflow_name + ' (' + p.branch + ')'),\n        body: 'Automated CI failure report.\\n- Repo: ' + p.repo + '\\n- Branch: ' + p.branch + '\\n- Run: ' + p.run_url + '\\n- Failed job: ' + (p.failed_job || 'n/a') + '\\n- Error: ' + (p.error_excerpt || 'n/a') + '\\n- Fingerprint: ' + fp,\n        labels: ['ci-failure', 'automated'],\n      };\n    } else if (action === 'comment_issue' && issueNum) {\n      url = url + '/' + issueNum + '/comments';\n      body = { body: 'Repeat failure #' + (p.failure_count || 2) + ' on commit ' + String(p.commit_sha || '').slice(0, 8) + ' (' + (p.failed_job || 'build') + '). Run: ' + (p.run_url || '') };\n    } else if (action === 'close_issue' && issueNum) {\n      url = url + '/' + issueNum;\n      method = 'PATCH';\n      body = { state: 'closed', state_reason: 'completed' };\n    }\n  } else if (mode === 'real' && target === 'gitlab_issue') {\n    headers['PRIVATE-TOKEN'] = row.auth_header || '';\n    if (action === 'open_issue') {\n      body = {\n        title: p.title || ('[CI Failure] ' + p.workflow_name + ' (' + p.branch + ')'),\n        description: 'Automated CI failure report. Run: ' + (p.run_url || '') + ' | Fingerprint: ' + fp,\n        labels: 'ci-failure,automated',\n      };\n    } else if (action === 'comment_issue' && issueNum) {\n      url = url + '/' + issueNum + '/notes';\n      body = { body: 'Repeat failure #' + (p.failure_count || 2) + ' on commit ' + String(p.commit_sha || '').slice(0, 8) + '. Run: ' + (p.run_url || '') };\n    } else if (action === 'close_issue' && issueNum) {\n      url = url + '/' + issueNum;\n      method = 'PUT';\n      body = { state_event: 'close' };\n    }\n  } else {\n    body = {\n      action,\n      provider: p.provider || (target === 'github_issue' ? 'github' : 'gitlab'),\n      repo: p.repo || '',\n      branch: p.branch || 'main',\n      workflow_name: p.workflow_name || 'CI',\n      fingerprint: fp,\n      issue_number: issueNum,\n      title: p.title || ('[CI Failure] ' + p.workflow_name + ' (' + p.branch + ') on ' + p.repo),\n      body: 'Run #' + (p.run_id || '') + ' commit ' + String(p.commit_sha || '').slice(0, 8) + ' — ' + (p.failed_job || 'build') + ': ' + (p.error_excerpt || ''),\n      comment: action === 'close_issue'\n        ? ('Recovered on commit ' + String(p.commit_sha || '').slice(0, 8) + ' by ' + (p.commit_author || 'unknown') + ' (Run #' + (p.run_id || '') + '). Auto-closing issue after ' + (p.failure_count || 1) + ' failure(s).')\n        : ('Repeat failure #' + (p.failure_count || 2) + ' on commit ' + String(p.commit_sha || '').slice(0, 8) + ' (' + (p.failed_job || 'build') + '): ' + (p.error_excerpt || '')),\n    };\n  }\n\n  const t0 = Date.now();\n  let ok = false;\n  let err = '';\n  let newIssueNum = null;\n  let newIssueUrl = '';\n\n  try {\n    if (!url) throw new Error('missing_target_url');\n    const resp = await this.helpers.httpRequest({\n      method,\n      url,\n      headers,\n      body,\n      json: true,\n      returnFullResponse: true,\n      ignoreHttpStatusErrors: true,\n      timeout: 8000,\n    });\n    const code = Number(resp.statusCode || 0);\n    if (code >= 200 && code < 300) {\n      ok = true;\n      const j = typeof resp.body === 'string' ? JSON.parse(resp.body) : (resp.body || {});\n      newIssueNum = j.number || j.iid || null;\n      newIssueUrl = j.html_url || j.web_url || '';\n      if (action === 'open_issue' && newIssueNum) {\n        openedNums[fp] = newIssueNum;\n      }\n    } else {\n      const txt = typeof resp.body === 'string' ? resp.body : JSON.stringify(resp.body || {});\n      err = 'HTTP ' + code + ': ' + txt.slice(0, 200);\n    }\n  } catch (e) {\n    err = String(e && e.message ? e.message : e).slice(0, 200);\n  }\n\n  const latency_ms = Date.now() - t0;\n  const mark = {\n    outbox_id: row.outbox_id,\n    ok,\n    error: err,\n    latency_ms,\n    issue_number: newIssueNum,\n    issue_url: newIssueUrl,\n  };\n  results.push({ json: { ...mark, payload_b64: b64(JSON.stringify(mark)) } });\n}\n\nreturn results;"
+      }
+    },
+    {
+      "id": "ci03-0000-4000-8000-000000000005",
+      "name": "Mark Outbox Delivered or Retry",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        840,
+        300
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT cicd.mark_outbox_b64($1) AS status;",
+        "options": {
+          "queryReplacement": "={{ $json.payload_b64 }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "cicdpgcred000001",
+          "name": "CICD Notifier DB (Project 10)"
+        }
+      },
+      "alwaysOutputData": true
+    }
+  ],
+  "connections": {
+    "Called by Ingest Webhook": {
+      "main": [
+        [
+          {
+            "node": "Claim Pending Outbox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /webhook/cicd-dispatch": {
+      "main": [
+        [
+          {
+            "node": "Claim Pending Outbox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim Pending Outbox": {
+      "main": [
+        [
+          {
+            "node": "Dispatch Slack & Issue Actions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dispatch Slack & Issue Actions": {
+      "main": [
+        [
+          {
+            "node": "Mark Outbox Delivered or Retry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

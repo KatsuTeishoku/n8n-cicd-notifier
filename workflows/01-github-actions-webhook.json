@@ -1,0 +1,220 @@
+{
+  "id": "cicdghwh00000001",
+  "name": "CI - 01 GitHub Actions Webhook",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  },
+  "pinData": {},
+  "tags": [],
+  "nodes": [
+    {
+      "id": "ci01-0000-4000-8000-000000000001",
+      "name": "POST /webhook/cicd-github",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cicd-github",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "webhookId": "ci010000-0000-4000-8000-000000000001"
+    },
+    {
+      "id": "ci01-0000-4000-8000-000000000002",
+      "name": "Normalize GitHub Actions Event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const b64 = (s) => (typeof Buffer !== 'undefined') ? Buffer.from(s, 'utf8').toString('base64') : btoa(unescape(encodeURIComponent(s)));\nconst item = $input.first();\nconst headers = {};\nfor (const [k, v] of Object.entries(item.json.headers || {})) {\n  headers[k.toLowerCase()] = String(v);\n}\n\nlet rawB64 = '';\nlet parsed = {};\nif (item.binary && item.binary.data && item.binary.data.data) {\n  rawB64 = item.binary.data.data;\n  try {\n    const rawStr = Buffer.from(rawB64, 'base64').toString('utf8');\n    parsed = JSON.parse(rawStr);\n  } catch (_) {\n    parsed = item.json.body || {};\n  }\n} else {\n  const body = item.json.body;\n  const rawStr = typeof body === 'string' ? body : JSON.stringify(body || {});\n  rawB64 = b64(rawStr);\n  try { parsed = typeof body === 'string' ? JSON.parse(body) : (body || {}); } catch (_) { parsed = {}; }\n}\n\nconst wr = parsed.workflow_run || parsed.workflow_job || {};\nconst repoObj = parsed.repository || {};\nconst action = String(parsed.action || '');\nconst rawConclusion = String(wr.conclusion || '').toLowerCase();\nconst rawStatus = String(wr.status || '').toLowerCase();\n\nlet status = 'running';\nif (action === 'completed' || rawStatus === 'completed' || rawConclusion) {\n  if (rawConclusion === 'success') status = 'success';\n  else if (rawConclusion === 'cancelled' || rawConclusion === 'skipped') status = 'cancelled';\n  else if (rawConclusion) status = 'failure';\n}\n\nlet durationSec = Number(wr.duration_sec || 0);\nif (!durationSec && wr.run_started_at && wr.updated_at) {\n  const d = Math.round((new Date(wr.updated_at).getTime() - new Date(wr.run_started_at).getTime()) / 1000);\n  if (Number.isFinite(d) && d >= 0) durationSec = d;\n}\n\nconst doc = {\n  provider: 'github',\n  raw_b64: rawB64,\n  signature_header: headers['x-hub-signature-256'] || '',\n  delivery_id: headers['x-github-delivery'] || ('gh-' + (wr.id || Date.now()) + '-' + status),\n  repo: repoObj.full_name || parsed.repo || 'unknown/repo',\n  branch: wr.head_branch || parsed.branch || 'main',\n  workflow_name: wr.name || (parsed.workflow && parsed.workflow.name) || 'GitHub Actions',\n  run_id: String(wr.id || wr.run_id || '0'),\n  commit_sha: wr.head_sha || (wr.head_commit && wr.head_commit.id) || '',\n  commit_author: (wr.triggering_actor && wr.triggering_actor.login) || (wr.actor && wr.actor.login) || (wr.head_commit && wr.head_commit.author && wr.head_commit.author.name) || 'github-actions',\n  status,\n  duration_sec: durationSec,\n  run_url: wr.html_url || '',\n  failed_job: wr.failed_job || parsed.failed_job || (status === 'failure' ? (wr.name || 'build') : ''),\n  error_excerpt: wr.error_excerpt || parsed.error_excerpt || '',\n};\n\nreturn [{ json: { payload_b64: b64(JSON.stringify(doc)) } }];"
+      }
+    },
+    {
+      "id": "ci01-0000-4000-8000-000000000003",
+      "name": "Verify HMAC & Ingest in Postgres",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        520,
+        300
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT cicd.ingest_webhook_b64($1) AS result;",
+        "options": {
+          "queryReplacement": "={{ $json.payload_b64 }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "cicdpgcred000001",
+          "name": "CICD Notifier DB (Project 10)"
+        }
+      }
+    },
+    {
+      "id": "ci01-0000-4000-8000-000000000004",
+      "name": "Signature Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        780,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-ok",
+              "leftValue": "={{ $json.result.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "ci01-0000-4000-8000-000000000005",
+      "name": "Respond 200 OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1040,
+        200
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.result) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "ci01-0000-4000-8000-000000000006",
+      "name": "Trigger Dispatcher",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.1,
+      "position": [
+        1300,
+        200
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "cicddisp00000003",
+          "mode": "id"
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      }
+    },
+    {
+      "id": "ci01-0000-4000-8000-000000000007",
+      "name": "Respond 401 Unauthorized",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1040,
+        420
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.result) }}",
+        "options": {
+          "responseCode": 401
+        }
+      }
+    }
+  ],
+  "connections": {
+    "POST /webhook/cicd-github": {
+      "main": [
+        [
+          {
+            "node": "Normalize GitHub Actions Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize GitHub Actions Event": {
+      "main": [
+        [
+          {
+            "node": "Verify HMAC & Ingest in Postgres",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify HMAC & Ingest in Postgres": {
+      "main": [
+        [
+          {
+            "node": "Signature Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signature Valid?": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 OK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 401 Unauthorized",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond 200 OK": {
+      "main": [
+        [
+          {
+            "node": "Trigger Dispatcher",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

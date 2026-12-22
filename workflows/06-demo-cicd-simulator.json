@@ -1,0 +1,96 @@
+{
+  "id": "cicdsimu00000006",
+  "name": "CI - 06 Demo CI/CD Simulator",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  },
+  "pinData": {},
+  "tags": [],
+  "nodes": [
+    {
+      "id": "ci06-0000-4000-8000-000000000001",
+      "name": "POST /webhook/cicd-simulate",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cicd-simulate",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "webhookId": "ci060000-0000-4000-8000-000000000001",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "cicdsimcred00001",
+          "name": "CICD Simulator Key (Project 10)"
+        }
+      }
+    },
+    {
+      "id": "ci06-0000-4000-8000-000000000002",
+      "name": "Load Webhook Secrets",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        260,
+        300
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT cicd.cfg('github_webhook_secret','') AS gh_secret, cicd.cfg('gitlab_webhook_token','') AS gl_token, cicd.cfg('mock_hub_url','http://cicd-mock-hub:8100') AS hub_url;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "cicdpgcred000001",
+          "name": "CICD Notifier DB (Project 10)"
+        }
+      }
+    },
+    {
+      "id": "ci06-0000-4000-8000-000000000003",
+      "name": "Fire Signed Demo Sequence",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        540,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const cfg = $input.first().json || {};\nconst hubUrl = cfg.hub_url || 'http://cicd-mock-hub:8100';\nconst n8nLocal = 'http://127.0.0.1:5678';\nconst runTag = Date.now();\n\nconst events = [\n  {\n    provider: 'github',\n    delivery_id: 'demo-gh-pass-' + runTag,\n    payload: {\n      action: 'completed',\n      repository: { full_name: 'acain/payments-api' },\n      workflow_run: {\n        id: runTag + 1, name: 'Build & Test', head_branch: 'main', head_sha: 'a1b2c3d4e5f60001',\n        status: 'completed', conclusion: 'success', duration_sec: 48,\n        html_url: 'https://github.com/acain/payments-api/actions/runs/' + (runTag + 1),\n        triggering_actor: { login: 'jhaycee' },\n      },\n    },\n  },\n  {\n    provider: 'github',\n    delivery_id: 'demo-gh-fail1-' + runTag,\n    payload: {\n      action: 'completed',\n      repository: { full_name: 'acain/payments-api' },\n      workflow_run: {\n        id: runTag + 2, name: 'Build & Test', head_branch: 'main', head_sha: 'b2c3d4e5f60002',\n        status: 'completed', conclusion: 'failure', duration_sec: 63,\n        html_url: 'https://github.com/acain/payments-api/actions/runs/' + (runTag + 2),\n        triggering_actor: { login: 'jhaycee' },\n        failed_job: 'unit-tests', error_excerpt: 'AssertionError: expected HTTP 200 on /v1/charge, got 502',\n      },\n    },\n  },\n  {\n    provider: 'github',\n    delivery_id: 'demo-gh-fail2-' + runTag,\n    payload: {\n      action: 'completed',\n      repository: { full_name: 'acain/payments-api' },\n      workflow_run: {\n        id: runTag + 3, name: 'Build & Test', head_branch: 'main', head_sha: 'c3d4e5f60003',\n        status: 'completed', conclusion: 'failure', duration_sec: 59,\n        html_url: 'https://github.com/acain/payments-api/actions/runs/' + (runTag + 3),\n        triggering_actor: { login: 'jhaycee' },\n        failed_job: 'unit-tests', error_excerpt: 'AssertionError: timeout waiting for Stripe mock gateway',\n      },\n    },\n  },\n  {\n    provider: 'github',\n    delivery_id: 'demo-gh-recover-' + runTag,\n    payload: {\n      action: 'completed',\n      repository: { full_name: 'acain/payments-api' },\n      workflow_run: {\n        id: runTag + 4, name: 'Build & Test', head_branch: 'main', head_sha: 'd4e5f60004',\n        status: 'completed', conclusion: 'success', duration_sec: 44,\n        html_url: 'https://github.com/acain/payments-api/actions/runs/' + (runTag + 4),\n        triggering_actor: { login: 'jhaycee' },\n      },\n    },\n  },\n  {\n    provider: 'gitlab',\n    delivery_id: 'demo-gl-fail-' + runTag,\n    payload: {\n      object_kind: 'pipeline',\n      project: { path_with_namespace: 'acain/edge-gateway', web_url: 'https://gitlab.com/acain/edge-gateway' },\n      user: { username: 'jhaycee' },\n      object_attributes: { id: runTag + 5, ref: 'release/v2', status: 'failed', duration: 91, sha: 'e5f600051111' },\n      builds: [{ name: 'docker-build', status: 'failed', failure_reason: 'exit code 1: missing libssl-dev' }],\n    },\n  },\n];\n\nconst outcomes = [];\nfor (const ev of events) {\n  const secret = ev.provider === 'github' ? cfg.gh_secret : cfg.gl_token;\n  const signed = await this.helpers.httpRequest({\n    method: 'POST',\n    url: hubUrl + '/simulate',\n    headers: { 'Content-Type': 'application/json' },\n    body: { provider: ev.provider, secret, delivery_id: ev.delivery_id, payload: ev.payload },\n    json: true,\n    timeout: 8000,\n  });\n  const targetPath = ev.provider === 'github' ? '/webhook/cicd-github' : '/webhook/cicd-gitlab';\n  const hdrs = { ...signed.headers };\n  if (ev.provider === 'gitlab') hdrs['X-Gitlab-Event-UUID'] = ev.delivery_id;\n  const whResp = await this.helpers.httpRequest({\n    method: 'POST',\n    url: n8nLocal + targetPath,\n    headers: hdrs,\n    body: signed.raw_body,\n    json: false,\n    returnFullResponse: true,\n    ignoreHttpStatusErrors: true,\n    timeout: 8000,\n  });\n  let whJson = whResp.body;\n  if (typeof whJson === 'string') { try { whJson = JSON.parse(whJson); } catch (_) {} }\n  outcomes.push({ provider: ev.provider, delivery_id: ev.delivery_id, http_status: whResp.statusCode, result: whJson });\n}\n\nreturn [{ json: { ok: true, simulated: outcomes.length, outcomes } }];"
+      }
+    }
+  ],
+  "connections": {
+    "POST /webhook/cicd-simulate": {
+      "main": [
+        [
+          {
+            "node": "Load Webhook Secrets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Webhook Secrets": {
+      "main": [
+        [
+          {
+            "node": "Fire Signed Demo Sequence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

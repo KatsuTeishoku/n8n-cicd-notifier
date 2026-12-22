@@ -1,0 +1,128 @@
+{
+  "id": "cicddgst00000005",
+  "name": "CI - 05 Daily CI/CD Digest",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  },
+  "pinData": {},
+  "tags": [],
+  "nodes": [
+    {
+      "id": "ci05-0000-4000-8000-000000000001",
+      "name": "Daily 08:00 PHT",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ci05-0000-4000-8000-000000000002",
+      "name": "POST /webhook/cicd-digest",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        400
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cicd-digest",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "webhookId": "ci050000-0000-4000-8000-000000000002",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "cicdsimcred00001",
+          "name": "CICD Simulator Key (Project 10)"
+        }
+      }
+    },
+    {
+      "id": "ci05-0000-4000-8000-000000000003",
+      "name": "Query 24h CI/CD Health",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        280,
+        300
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT cicd.daily_digest_stats() AS stats;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "cicdpgcred000001",
+          "name": "CICD Notifier DB (Project 10)"
+        }
+      }
+    },
+    {
+      "id": "ci05-0000-4000-8000-000000000004",
+      "name": "Send Daily Digest to Slack",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const stats = ($input.first().json || {}).stats || {};\nconst flaky = Array.isArray(stats.flakiest) ? stats.flakiest : [];\nconst flakyLines = flaky.length\n  ? flaky.map((f) => '  - ' + f.repo + ' / ' + f.workflow + ': ' + f.failures + ' failure(s)').join('\\n')\n  : '  - None (all workflows green)';\n\nconst text = [\n  '[DAILY CI/CD DIGEST - Past 24h]',\n  'Runs: ' + (stats.total_runs || 0) + ' | Passed: ' + (stats.passed || 0) + ' | Failed: ' + (stats.failed || 0) + ' | Pass Rate: ' + (stats.pass_rate_pct ?? 100) + '%',\n  'Open Failure Issues: ' + (stats.open_issues || 0) + ' | Auto-Closed (24h): ' + (stats.resolved_24h || 0),\n  'Flakiest Workflows:\\n' + flakyLines,\n].join('\\n');\n\nconst resp = await this.helpers.httpRequest({\n  method: 'POST',\n  url: stats.slack_url,\n  headers: { 'Content-Type': 'application/json' },\n  body: { text, event_type: 'daily_digest', repo: 'all-repos', workflow_name: 'Daily Digest' },\n  json: true,\n  returnFullResponse: true,\n  ignoreHttpStatusErrors: true,\n  timeout: 8000,\n});\nconst code = Number(resp.statusCode || 0);\nreturn [{ json: { ok: code >= 200 && code < 300, status: code, stats } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Daily 08:00 PHT": {
+      "main": [
+        [
+          {
+            "node": "Query 24h CI/CD Health",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /webhook/cicd-digest": {
+      "main": [
+        [
+          {
+            "node": "Query 24h CI/CD Health",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query 24h CI/CD Health": {
+      "main": [
+        [
+          {
+            "node": "Send Daily Digest to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

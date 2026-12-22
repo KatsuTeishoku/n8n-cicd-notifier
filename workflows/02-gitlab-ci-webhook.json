@@ -1,0 +1,218 @@
+{
+  "id": "cicdglwh00000002",
+  "name": "CI - 02 GitLab CI Webhook",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  },
+  "pinData": {},
+  "tags": [],
+  "nodes": [
+    {
+      "id": "ci02-0000-4000-8000-000000000001",
+      "name": "POST /webhook/cicd-gitlab",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cicd-gitlab",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "ci020000-0000-4000-8000-000000000001"
+    },
+    {
+      "id": "ci02-0000-4000-8000-000000000002",
+      "name": "Normalize GitLab CI Pipeline",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const b64 = (s) => (typeof Buffer !== 'undefined') ? Buffer.from(s, 'utf8').toString('base64') : btoa(unescape(encodeURIComponent(s)));\nconst item = $input.first();\nconst headers = {};\nfor (const [k, v] of Object.entries(item.json.headers || {})) {\n  headers[k.toLowerCase()] = String(v);\n}\nconst body = item.json.body || {};\nconst oa = body.object_attributes || {};\nconst proj = body.project || {};\nconst rawSt = String(oa.status || '').toLowerCase();\n\nlet status = 'running';\nif (rawSt === 'success') status = 'success';\nelse if (rawSt === 'failed') status = 'failure';\nelse if (rawSt === 'canceled' || rawSt === 'cancelled' || rawSt === 'skipped') status = 'cancelled';\n\nconst builds = Array.isArray(body.builds) ? body.builds : [];\nconst failedBuild = builds.find((b) => String(b.status || '').toLowerCase() === 'failed');\nconst deliveryId = headers['x-gitlab-event-uuid'] || ('gl-' + (oa.id || Date.now()) + '-' + status);\n\nconst doc = {\n  provider: 'gitlab',\n  gitlab_token: headers['x-gitlab-token'] || '',\n  delivery_id: deliveryId,\n  repo: proj.path_with_namespace || body.repo || 'unknown/project',\n  branch: oa.ref || 'main',\n  workflow_name: oa.name || body.workflow_name || ('GitLab Pipeline (' + (oa.source || 'push') + ')'),\n  run_id: String(oa.id || '0'),\n  commit_sha: oa.sha || (body.commit && body.commit.id) || '',\n  commit_author: (body.user && (body.user.username || body.user.name)) || (body.commit && body.commit.author && body.commit.author.name) || 'gitlab-ci',\n  status,\n  duration_sec: Number(oa.duration || 0),\n  run_url: oa.url || (proj.web_url ? (proj.web_url + '/-/pipelines/' + oa.id) : ''),\n  failed_job: (failedBuild && failedBuild.name) || body.failed_job || '',\n  error_excerpt: (failedBuild && failedBuild.failure_reason) || body.error_excerpt || '',\n};\n\nreturn [{ json: { payload_b64: b64(JSON.stringify(doc)) } }];"
+      }
+    },
+    {
+      "id": "ci02-0000-4000-8000-000000000003",
+      "name": "Verify Token & Ingest in Postgres",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        520,
+        300
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT cicd.ingest_webhook_b64($1) AS result;",
+        "options": {
+          "queryReplacement": "={{ $json.payload_b64 }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "cicdpgcred000001",
+          "name": "CICD Notifier DB (Project 10)"
+        }
+      }
+    },
+    {
+      "id": "ci02-0000-4000-8000-000000000004",
+      "name": "Token Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        780,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-ok",
+              "leftValue": "={{ $json.result.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "ci02-0000-4000-8000-000000000005",
+      "name": "Respond 200 OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1040,
+        200
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.result) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "ci02-0000-4000-8000-000000000006",
+      "name": "Trigger Dispatcher",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.1,
+      "position": [
+        1300,
+        200
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "cicddisp00000003",
+          "mode": "id"
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      }
+    },
+    {
+      "id": "ci02-0000-4000-8000-000000000007",
+      "name": "Respond 401 Unauthorized",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1040,
+        420
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.result) }}",
+        "options": {
+          "responseCode": 401
+        }
+      }
+    }
+  ],
+  "connections": {
+    "POST /webhook/cicd-gitlab": {
+      "main": [
+        [
+          {
+            "node": "Normalize GitLab CI Pipeline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize GitLab CI Pipeline": {
+      "main": [
+        [
+          {
+            "node": "Verify Token & Ingest in Postgres",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Token & Ingest in Postgres": {
+      "main": [
+        [
+          {
+            "node": "Token Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Token Valid?": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 OK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 401 Unauthorized",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond 200 OK": {
+      "main": [
+        [
+          {
+            "node": "Trigger Dispatcher",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
