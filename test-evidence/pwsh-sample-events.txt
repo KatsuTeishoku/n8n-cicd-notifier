@@ -1,0 +1,3 @@
+GitHub failure:   ok=True issue_action=open_issue
+GitHub recovery:  ok=True issue_action=close_issue
+GitLab success:   ok=True issue_action=none

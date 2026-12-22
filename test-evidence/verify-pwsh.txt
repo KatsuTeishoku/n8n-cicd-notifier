@@ -1,0 +1,12 @@
+[PASS] cicd-postgres healthy
+[PASS] cicd-mock-hub healthy
+[PASS] cicd-grafana healthy
+[PASS] Grafana dashboard provisioned
+[PASS] GitHub invalid HMAC returns 401
+[PASS] GitLab invalid token returns 401
+[PASS] Demo simulator fires 5 signed events
+[PASS] Mock hub received Slack notifications
+[PASS] Mock hub tracked open & auto-closed issues
+[PASS] Daily digest delivered to Slack
+[PASS] Zero permanently failed outbox rows
+=== PWSH VERIFY SUMMARY: 11 passed, 0 failed ===
