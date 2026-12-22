@@ -1,0 +1,13 @@
+[PASS] SEC-01: .env file permissions 0600 (0o600)
+[PASS] SEC-02: .env is gitignored (git check-ignore .env)
+[PASS] SEC-03: cicd-postgres exposes no host port ({"5432/tcp":null})
+[PASS] SEC-04: cicd-grafana bound to 127.0.0.1 only ({"3000/tcp":[{"HostIp":"127.0.0.1","HostPort":"3002"}]})
+[PASS] SEC-05: cicd-mock-hub bound to 127.0.0.1 only ({"8100/tcp":[{"HostIp":"127.0.0.1","HostPort":"8100"}]})
+[PASS] SEC-06: no-new-privileges enabled on all containers (['["no-new-privileges:true"]', '["no-new-privileges:true"]', '["no-new-privileges:true"]'])
+[PASS] SEC-07: cicd-mock-hub uses read-only root filesystem (ReadonlyRootfs=true)
+[PASS] SEC-08: Explicit container memory limits configured ([536870912, 134217728, 402653184])
+[PASS] SEC-09: grafana_ro denied SELECT on cicd.notifier_config (permission denied)
+[PASS] SEC-10: n8n N8N_BLOCK_ENV_ACCESS_IN_NODE=true (verified in n8n env)
+[PASS] SEC-11: All generated secrets >= 32 hex chars ({'CICD_DB_PASSWORD': 40, 'GRAFANA_DB_PASSWORD': 40, 'GITHUB_WEBHOOK_SECRET': 48, 'GITLAB_WEBHOOK_TOKEN': 48, 'SIM_API_KEY': 48})
+[PASS] SEC-12: GitHub HMAC-SHA256 & GitLab token 401 enforcement verified live (6/6 auth cases)
+=== SECURITY CHECKLIST: 12/12 PASSED ===

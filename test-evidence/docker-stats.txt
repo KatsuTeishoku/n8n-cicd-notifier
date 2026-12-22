@@ -1,0 +1,4 @@
+cicd-postgres	0.01%	29.23MiB / 512MiB	5.71%
+cicd-mock-hub	20.40%	30.74MiB / 128MiB	24.01%
+cicd-grafana	0.38%	122.4MiB / 384MiB	31.87%
+n8n	0.96%	388.9MiB / 15.63GiB	2.43%

@@ -1,0 +1,111 @@
+{
+  "timestamp_pht": "2026-12-21 11:15:34 PHT",
+  "signature_tests": {
+    "github_valid_http": 200,
+    "github_tampered_http": 401,
+    "github_missing_http": 401,
+    "gitlab_valid_http": 200,
+    "gitlab_wrong_http": 401,
+    "gitlab_missing_http": 401,
+    "all_passed": true
+  },
+  "idempotency_test": {
+    "replays_sent": 5,
+    "all_marked_duplicate": true,
+    "extra_db_rows": 0,
+    "passed": true
+  },
+  "issue_lifecycle_test": {
+    "failures_sent": 11,
+    "recovery_sent": 1,
+    "first_action": "open_issue",
+    "repeat_actions_all_comment": true,
+    "recovery_action": "close_issue",
+    "issues_created": 1,
+    "issue_final_state": "closed",
+    "issue_comments_count": 11,
+    "dedupe_noise_reduction_pct": 90.9,
+    "outbox_drained": true,
+    "passed": true
+  },
+  "load_test": {
+    "events_sent": 120,
+    "github_events": 60,
+    "gitlab_events": 60,
+    "http_200_count": 120,
+    "db_rows_captured": 120,
+    "capture_rate_pct": 100.0,
+    "elapsed_sec": 4.28,
+    "throughput_events_per_sec": 28.02,
+    "http_latency_ms": {
+      "p50": 137.97,
+      "p95": 179.84,
+      "mean": 141.34,
+      "max": 202.38
+    },
+    "db_write_ms": {
+      "p50": 0.52,
+      "p95": 0.88,
+      "mean": 0.61
+    },
+    "failure_events": 48,
+    "issues_opened_total": 12,
+    "issue_dedupe_reduction_pct": 75.0,
+    "outbox_delivered": 180,
+    "outbox_pending": 0,
+    "outbox_failed": 0,
+    "outbox_drain_sec": 0.14,
+    "mock_hub_stats": {
+      "slack_count": 120,
+      "issues_total": 12,
+      "issues_open": 0,
+      "issues_closed": 12,
+      "comments_total": 48,
+      "fault_hits": {
+        "slack": 0,
+        "github": 0,
+        "gitlab": 0
+      }
+    }
+  },
+  "outage_recovery_test": {
+    "pending_during_503": 2,
+    "fault_hits_observed": {
+      "slack": 1,
+      "github": 1,
+      "gitlab": 0
+    },
+    "watchdog_recovered": true,
+    "recovery_sec": 13.91,
+    "slack_delivered_after_recovery": 1,
+    "issues_opened_after_recovery": 1,
+    "duplicate_sends": 0,
+    "passed": true
+  },
+  "container_stats": [
+    {
+      "name": "cicd-postgres",
+      "cpu": "0.01%",
+      "mem_usage": "29.23MiB / 512MiB",
+      "mem_pct": "5.71%"
+    },
+    {
+      "name": "cicd-mock-hub",
+      "cpu": "20.40%",
+      "mem_usage": "30.74MiB / 128MiB",
+      "mem_pct": "24.01%"
+    },
+    {
+      "name": "cicd-grafana",
+      "cpu": "0.38%",
+      "mem_usage": "122.4MiB / 384MiB",
+      "mem_pct": "31.87%"
+    },
+    {
+      "name": "n8n",
+      "cpu": "0.96%",
+      "mem_usage": "388.9MiB / 15.63GiB",
+      "mem_pct": "2.43%"
+    }
+  ]
+}

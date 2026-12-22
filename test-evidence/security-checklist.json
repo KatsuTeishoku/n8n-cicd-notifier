@@ -1,0 +1,79 @@
+{
+  "passed": 12,
+  "total": 12,
+  "all_passed": true,
+  "checks": [
+    {
+      "id": "SEC-01",
+      "name": ".env file permissions 0600",
+      "passed": true,
+      "detail": "0o600"
+    },
+    {
+      "id": "SEC-02",
+      "name": ".env is gitignored",
+      "passed": true,
+      "detail": "git check-ignore .env"
+    },
+    {
+      "id": "SEC-03",
+      "name": "cicd-postgres exposes no host port",
+      "passed": true,
+      "detail": "{\"5432/tcp\":null}"
+    },
+    {
+      "id": "SEC-04",
+      "name": "cicd-grafana bound to 127.0.0.1 only",
+      "passed": true,
+      "detail": "{\"3000/tcp\":[{\"HostIp\":\"127.0.0.1\",\"HostPort\":\"3002\"}]}"
+    },
+    {
+      "id": "SEC-05",
+      "name": "cicd-mock-hub bound to 127.0.0.1 only",
+      "passed": true,
+      "detail": "{\"8100/tcp\":[{\"HostIp\":\"127.0.0.1\",\"HostPort\":\"8100\"}]}"
+    },
+    {
+      "id": "SEC-06",
+      "name": "no-new-privileges enabled on all containers",
+      "passed": true,
+      "detail": "['[\"no-new-privileges:true\"]', '[\"no-new-privileges:true\"]', '[\"no-new-privileges:true\"]']"
+    },
+    {
+      "id": "SEC-07",
+      "name": "cicd-mock-hub uses read-only root filesystem",
+      "passed": true,
+      "detail": "ReadonlyRootfs=true"
+    },
+    {
+      "id": "SEC-08",
+      "name": "Explicit container memory limits configured",
+      "passed": true,
+      "detail": "[536870912, 134217728, 402653184]"
+    },
+    {
+      "id": "SEC-09",
+      "name": "grafana_ro denied SELECT on cicd.notifier_config",
+      "passed": true,
+      "detail": "permission denied"
+    },
+    {
+      "id": "SEC-10",
+      "name": "n8n N8N_BLOCK_ENV_ACCESS_IN_NODE=true",
+      "passed": true,
+      "detail": "verified in n8n env"
+    },
+    {
+      "id": "SEC-11",
+      "name": "All generated secrets >= 32 hex chars",
+      "passed": true,
+      "detail": "{'CICD_DB_PASSWORD': 40, 'GRAFANA_DB_PASSWORD': 40, 'GITHUB_WEBHOOK_SECRET': 48, 'GITLAB_WEBHOOK_TOKEN': 48, 'SIM_API_KEY': 48}"
+    },
+    {
+      "id": "SEC-12",
+      "name": "GitHub HMAC-SHA256 & GitLab token 401 enforcement verified live",
+      "passed": true,
+      "detail": "6/6 auth cases"
+    }
+  ]
+}
