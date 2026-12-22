@@ -3,6 +3,9 @@
 All notable changes to **Project 10: n8n CI/CD Pipeline Notifier** are documented in this file.
 
 ## [1.0.0] - 2026-12-21
+### Verified on Windows 11 (2026-12-23)
+- `verify.sh` passed 15/15 against the standalone stack (n8n 3.5.8, Docker Desktop, mock mode): `test-evidence/verify-windows-standalone-2026-12-23-0024.txt`.
+- `verify.ps1` was not run on this PC because PowerShell 7 is not installed.
 
 ### Added
 - Initial release of **n8n CI/CD Pipeline Notifier** (Project 10, 100% free self-hosted stack).
