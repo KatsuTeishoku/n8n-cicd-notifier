@@ -138,7 +138,7 @@ html = f"""<!DOCTYPE html>
 
 <h3>Step-by-Step Start Guide (Windows 11 PowerShell 7)</h3>
 <pre># 1. Clone or unzip the repository and enter the folder
-cd C:\Projects\n8n-cicd-notifier
+cd C:\Projects\\n8n-cicd-notifier
 
 # 2. Generate .env with cryptographically random 48-hex secrets
 #    (Add -Standalone if you do NOT have Project 1 running)
@@ -151,7 +151,7 @@ cd C:\Projects\n8n-cicd-notifier
 .\scripts\windows\import-workflows.ps1
 
 # 5. Run the 11-check live verification suite (auth 401, simulator, Slack, issues, digest, outbox)
-.\scripts\windows\verify.ps1
+.\scripts\windows\\verify.ps1
 
 # 6. Open Grafana (127.0.0.1:3002) and the Slack &amp; Issue Tracker Mock Hub (127.0.0.1:8100)
 .\scripts\windows\open-dashboard.ps1</pre>

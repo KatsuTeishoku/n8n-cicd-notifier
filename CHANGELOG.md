@@ -4,6 +4,7 @@ All notable changes to **Project 10: n8n CI/CD Pipeline Notifier** are documente
 
 ## [1.0.0] - 2026-12-21
 ### Fixed (2026-12-23)
+- PDF report: Windows commands now print in full. `build-pdf.py` had dropped some backslashes and letters.
 - Redrew the architecture diagrams so text stays inside its boxes and connector lines no longer cut through them. The deck and PDF report use the corrected versions.
 - The PDF report now shows the three diagrams in full. They were cropped to the top-left corner, because `build-diagrams.py` captured only part of each drawing.
 
